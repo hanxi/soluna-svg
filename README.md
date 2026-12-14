@@ -82,3 +82,7 @@ scale, default 1 — use it to bake the viewBox to a target size).
 - text elements are not converted;
 - nanosvg is unmaintained upstream, but it is only linked into this module:
   swapping the parser only touches this repository.
+
+## License
+
+[MIT](LICENSE)
