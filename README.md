@@ -1,6 +1,6 @@
 # soluna-svg
 
-SVG text → path tables for [soluna-vg](../soluna-vg).
+SVG text → path tables for [soluna-vg](https://github.com/hanxi/soluna-vg).
 
 An [extlua](https://blog.codingnow.com/2026/03/soluna_external_lib.html) module:
 it parses SVG with [nanosvg](https://github.com/memononen/nanosvg) and emits the
