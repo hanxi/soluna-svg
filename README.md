@@ -23,6 +23,7 @@ clibs/svg/make.lua  wasm side module (emcc)
 Makefile            native .so / .dylib / .dll
 docs/svg.lua        API
 test/svg.lua        engine side sample (needs soluna-vg too)
+test/paint.lua      parser and color tests
 test/icons/*.svg
 3rd/nanosvg         submodule
 ```
@@ -39,6 +40,7 @@ test/icons/*.svg
 git submodule update --init
 make SOLUNA_DIR=/path/to/soluna
 # → build/lib/svg.so (or .dylib / .dll)
+make test SOLUNA_DIR=/path/to/soluna
 ```
 
 WebAssembly side module: import `clibs/svg/make.lua` from the project root
@@ -61,22 +63,49 @@ WebAssembly side module: import `clibs/svg/make.lua` from the project root
 local svg = require "ext.svg"
 local vg = require "ext.vg"
 
-local xml = assert(file.load "icons/home.svg")
+local xml = assert(file.load "icons/hexagon.svg")
 local paths, w, h = svg.parse(xml)          -- path tables, viewBox size
 local parts = vg.geometry(paths)            -- geometry strings + colors
-local ids = soluna.load_shapes(parts)
-batch:add(matshape.shape(ids[1], parts[1].color), x, y)
+local geos = {}
+for i, part in ipairs(parts) do
+	geos[i] = part.geometry
+end
+local ids = soluna.load_shapes(geos)
+for i, id in ipairs(ids) do
+	batch:add(matshape.shape(id, parts[i].color), x, y)
+end
 ```
 
-`svg.parse(xml, opts)` returns `paths, width, height`. One SVG shape produces
-one path table, so a multi-color icon naturally becomes several parts.
+`svg.parse(xml, opts)` returns `paths, width, height`. Each visible shape
+produces a path table. Fill and stroke colors use Soluna's `0xAARRGGBB`
+format and include their own opacity. The shape's `opacity` is applied by
+`vg.geometry`. Fully transparent paints and zero-width strokes are omitted.
+If nothing is visible, the path array is empty.
 
 Options: `units` (default `"px"`), `dpi` (default 96), `scale` (coordinate
 scale, default 1 — use it to bake the viewBox to a target size).
 
+### Gradient paints
+
+By default, gradients use the first stop's color. Pass `{ gradients = true }`
+to `svg.parse` to keep the paint description. A gradient fill or stroke then
+has a white mask color and a matching `fill_gradient` or `stroke_gradient` table.
+Draw the mask with VG and apply the gradient in a separate material.
+
+- `type` is `linear` or `radial`. `spread` is `pad`, `repeat` or `reflect`.
+- `stops` contains ordered `{ offset, argb }` pairs. A zero alpha byte here
+  means transparent. A paint with no visible stops is omitted.
+- `xform` contains NanoSVG's inverse transform, adjusted for `opts.scale`.
+  Given `a,b,c,d,e,f`, compute `u = a*x + c*y + e` and `v = b*x + d*y + f`.
+  Use `v` for linear gradients and `sqrt(u*u + v*v)` for centered radial gradients.
+
 ## Limits
 
-- gradients are reduced to their first stop;
+- NanoSVG omits `fill-opacity` and `stroke-opacity` on gradient paints.
+  For object bounding box coordinates, use percentages such as `100%`.
+  Separate radial focal points are unsupported.
+- For transparent solid colors use `fill-opacity="0"` or `stroke-opacity="0"`.
+  NanoSVG does not recognize the CSS keyword `transparent`.
 - `<use>`, `clipPath`, `mask`, CSS class selectors, filters and
   `stroke-dasharray` are not supported (nanosvg's limits);
 - text elements are not converted;

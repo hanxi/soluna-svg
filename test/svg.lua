@@ -62,24 +62,26 @@ end
 local args = ...
 local batch = args.batch
 
-local parts = {}
+local geos, colors = {}, {}
 for _, name in ipairs { "hexagon.svg", "ring.svg" } do
 	local xml = load_icon(name)
 	local paths = svg.parse(xml)
 	local generated = vg.geometry(paths)
-	for i = 1, #generated do
-		parts[#parts + 1] = generated[i]
+	for _, part in ipairs(generated) do
+		local i = #geos + 1
+		geos[i] = part.geometry
+		colors[i] = part.color
 	end
 end
 
-local ids = soluna.load_shapes(parts)
+local ids = soluna.load_shapes(geos)
 
 local callback = {}
 
 function callback.frame(count)
 	local x, y = 80, 80
 	for i = 1, #ids do
-		batch:add(matshape.shape(ids[i], parts[i].color), x, y)
+		batch:add(matshape.shape(ids[i], colors[i]), x, y)
 		x = x + 140
 		if x > 560 then
 			x = 80
@@ -88,7 +90,7 @@ function callback.frame(count)
 	end
 	-- the AA fringe stays one physical pixel wide under layer scaling
 	batch:layer(3, 0, 0, 0)
-	batch:add(matshape.shape(ids[1], parts[1].color), 200, 400)
+	batch:add(matshape.shape(ids[1], colors[1]), 200, 400)
 	batch:layer()
 end
 
