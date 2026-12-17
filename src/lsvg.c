@@ -9,7 +9,7 @@
 // ext.svg.parse(xml, opts) -> paths, width, height
 //
 // paths is an array of soluna-vg path tables:
-//   { verbs, fill, stroke, width, rule, cap, join, miter, opacity }
+//   { verbs, fill, stroke, width, dash, dash_offset, rule, cap, join, miter, opacity }
 // With opts.gradients, use a white mask and keep the paint beside it.
 // Otherwise use the first stop. VG applies shape opacity in both modes.
 
@@ -167,6 +167,16 @@ push_shape(lua_State *L, const NSVGshape *shape, float scale, int gradients) {
 			push_gradient(L, &shape->stroke, scale, "stroke_gradient");
 		lua_pushnumber(L, (lua_Number)(shape->strokeWidth * scale));
 		lua_setfield(L, path, "width");
+		if (shape->strokeDashCount > 0) {
+			lua_createtable(L, shape->strokeDashCount, 0);
+			for (int i = 0; i < shape->strokeDashCount; i++) {
+				lua_pushnumber(L, shape->strokeDashArray[i] * fabsf(scale));
+				lua_rawseti(L, -2, i + 1);
+			}
+			lua_setfield(L, path, "dash");
+			lua_pushnumber(L, shape->strokeDashOffset * fabsf(scale));
+			lua_setfield(L, path, "dash_offset");
+		}
 	}
 	lua_pushstring(L, fill_rule(shape->fillRule));
 	lua_setfield(L, path, "rule");

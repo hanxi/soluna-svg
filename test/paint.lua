@@ -75,4 +75,12 @@ assert(#paint.stops == 3 and paint.stops[1][2] == 0x00123456)
 assert(paint.stops[2][1] == 0.5 and paint.stops[2][2] == 0xffa023de)
 assert(math.abs(paint.xform[2] * 200 + paint.xform[6] - 1) < 1e-5)
 assert(path.stroke_gradient.type == "radial" and path.stroke_gradient.spread == "pad")
+local dashed = svg.parse([[
+	<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+		<ellipse cx="16" cy="16" rx="12" ry="10" fill="none" stroke="black"
+			stroke-dasharray="3 4" stroke-dashoffset="-1"/>
+	</svg>
+]], { scale = 2 })
+assert(dashed[1].dash[1] == 6 and dashed[1].dash[2] == 8)
+assert(dashed[1].dash_offset == -2)
 print("soluna-svg paint tests passed")
